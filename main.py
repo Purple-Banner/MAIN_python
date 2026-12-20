@@ -55,7 +55,6 @@ IMPORT_TO_PIP_MAP = {
     "googleapiclient": "google-api-python-client",
 }
 
-
 def get_system_python():
     """Возвращает путь к системному python.exe, даже если менеджер запущен как main.exe."""
     if not getattr(sys, "frozen", False):
@@ -100,7 +99,6 @@ def get_system_python():
 
     return None
 
-
 def ensure_python_available():
     """Проверяет, найден ли системный Python для запуска и компиляции скриптов."""
     py_exe = get_system_python()
@@ -114,7 +112,6 @@ def ensure_python_available():
     print("=" * 60)
     input("\nНажмите Enter для возврата в меню...")
     return None
-
 
 class Spinner:
     """Анимация загрузки \ | / - в отдельном потоке."""
@@ -142,7 +139,6 @@ class Spinner:
         self.stop_event.set()
         self.thread.join()
 
-
 def has_internet_connection(timeout=3.0):
     """Проверяет наличие доступа в интернет."""
     test_hosts = [("8.8.8.8", 53), ("1.1.1.1", 53), ("pypi.org", 443)]
@@ -153,7 +149,6 @@ def has_internet_connection(timeout=3.0):
         except OSError:
             continue
     return False
-
 
 def run_process_with_spinner(cmd, cwd=None, spinner_text="Выполнение"):
     """Запускает процесс, выводит его лог в реальном времени и держит спиннер \ | / - внизу."""
@@ -205,6 +200,7 @@ def run_process_with_spinner(cmd, cwd=None, spinner_text="Выполнение")
             sys.stdout.flush()
 
     return process.returncode, "".join(output_lines)
+
 def is_module_installed(py_exe, module_name, cli_name=None):
     """Проверяет, установлен ли Python-пакет или консольная команда."""
     res = subprocess.run(
@@ -218,7 +214,6 @@ def is_module_installed(py_exe, module_name, cli_name=None):
         return True
     return False
 
-
 def is_importable(py_exe, module_name):
     """Проверяет, можно ли импортировать модуль в системном Python."""
     res = subprocess.run(
@@ -227,7 +222,6 @@ def is_importable(py_exe, module_name):
         stderr=subprocess.DEVNULL
     )
     return res.returncode == 0
-
 
 def ensure_builder_available(py_exe, module_name, pip_name, cli_name=None):
     """Проверяет наличие сборщика; если его нет — пытается скачать через pip."""
@@ -256,7 +250,6 @@ def ensure_builder_available(py_exe, module_name, pip_name, cli_name=None):
     msg = f"Не удалось установить {pip_name} через pip:\n{logs}"
     print(f"[WARNING] Не удалось установить {pip_name}.\n")
     return False, msg
-
 
 def extract_script_imports(file_path):
     """Находит все импортируемые в скрипте модули через AST (включая импорты внутри функций и try/except)."""
@@ -292,7 +285,6 @@ def extract_script_imports(file_path):
 
     return sorted(full_modules), sorted(top_packages)
 
-
 def prepare_script_dependencies(py_exe, file_path):
     """Находит все библиотеки скрипта и при необходимости скачивает отсутствующие через pip."""
     full_modules, top_packages = extract_script_imports(file_path)
@@ -327,7 +319,6 @@ def prepare_script_dependencies(py_exe, file_path):
 
     return full_modules, top_packages
 
-
 def get_history_file_path():
     """Возвращает путь к файлу истории в системной локальной папке пользователя."""
     if os.name == "nt":
@@ -337,7 +328,6 @@ def get_history_file_path():
         storage_dir = os.path.join(os.path.expanduser("~"), ".cache", "py_script_manager")
     os.makedirs(storage_dir, exist_ok=True)
     return os.path.join(storage_dir, HISTORY_FILENAME)
-
 
 def load_recent_history(base_dir=None):
     """Загружает историю времени последнего использования скриптов."""
@@ -364,7 +354,6 @@ def load_recent_history(base_dir=None):
             pass
     return {}
 
-
 def update_recent_history(base_dir, file_path):
     """Обновляет метку времени последнего использования для выбранного файла."""
     history_path = get_history_file_path()
@@ -376,6 +365,7 @@ def update_recent_history(base_dir, file_path):
             json.dump(history, f, ensure_ascii=False, indent=2)
     except Exception:
         pass
+
 def restart_script(target_name: str = TARGET_FILENAME) -> None:
     """Перезапускает менеджер прямо в текущем окне консоли без раздвоения окон."""
     clear_screen()
@@ -392,7 +382,6 @@ def has_entry_point(file_path):
     except Exception:
         pass
     return False
-
 
 def find_py_files(base_dir, history=None):
     """Умный поиск скриптов с сортировкой: недавно использованные — в самом верху."""
@@ -413,9 +402,10 @@ def find_py_files(base_dir, history=None):
             if d.lower() not in IGNORED_DIRS and not d.startswith(('.', '_'))
         ]
 
-        valid_py = [f for f in files if f.endswith('.py') and not f.startswith('_')]
-        if not valid_py:
-            continue
+        valid_py = [
+            f for f in files
+            if f.endswith('.py') and not f.startswith('_') and not f.endswith('_fixed.py')
+        ]
 
         is_root_dir = (os.path.abspath(root) == os.path.abspath(base_dir))
 
@@ -448,16 +438,15 @@ def find_py_files(base_dir, history=None):
     py_files.sort(key=lambda item: (-item['last_used'], item['name'].lower()))
     return py_files
 
-
 def clear_screen():
     """Очищает окно терминала."""
     os.system('cls' if os.name == 'nt' else 'clear')
-
 
 def set_terminal_title(title):
     """Меняет заголовок окна консоли."""
     if os.name == 'nt':
         os.system(f'title {title}')
+
 def _has_balanced_brackets(text):
     """Проверяет, закрыты ли все скобки (), [], {} в строке вне строковых литералов."""
     stack = []
@@ -487,7 +476,6 @@ def _has_balanced_brackets(text):
             stack.pop()
 
     return len(stack) == 0 and in_quote is None
-
 
 def autofix_python_code(source_code):
     """Пытается автоматически исправить лёгкие ошибки и проблемы совместимости с EXE."""
@@ -589,16 +577,24 @@ def autofix_python_code(source_code):
                 pass
 
     return code, changes
+
 def cleanup_build_artifacts(temp_dir, script_dir=None):
     """Удаляет все временные папки и кэш, созданные во время компиляции."""
     shutil.rmtree(temp_dir, ignore_errors=True)
     if script_dir:
         shutil.rmtree(os.path.join(script_dir, "__pycache__"), ignore_errors=True)
 
+def find_script_icon(file_path):
+    """Ищет icon.ico рядом с компилируемым скриптом."""
+    script_dir = os.path.dirname(os.path.abspath(file_path))
+    icon_path = os.path.join(script_dir, "icon.ico")
+    if os.path.isfile(icon_path):
+        return icon_path
+    return None
 
 def build_with_pyinstaller(
     py_exe, file_path, file_name, target_dir, temp_dir,
-    detected_modules=None, extra_hidden_imports=None, noconsole=False
+    detected_modules=None, extra_hidden_imports=None, noconsole=False, icon_path=None
 ):
     """Пробует собрать через PyInstaller строго внутри temp_dir (внутри -bat_py-exe-)."""
     output_exe = os.path.join(target_dir, f"{file_name}.exe")
@@ -621,7 +617,14 @@ def build_with_pyinstaller(
     os.makedirs(pyinst_work, exist_ok=True)
     os.makedirs(pyinst_spec, exist_ok=True)
 
-    print("[TRY] Запуск PyInstaller" + (" (без консоли)..." if noconsole else "..."))
+    flags_info = []
+    if noconsole:
+        flags_info.append("без консоли")
+    if icon_path:
+        flags_info.append("с иконкой")
+    suffix = f" ({', '.join(flags_info)})" if flags_info else ""
+
+    print(f"[TRY] Запуск PyInstaller{suffix}...")
     if all_hidden:
         print(f"[INFO] Подключаемые модули: {', '.join(sorted(all_hidden))}")
     print("-" * 60)
@@ -636,6 +639,8 @@ def build_with_pyinstaller(
     ]
     if noconsole:
         cmd.append("--noconsole")
+    if icon_path:
+        cmd.extend(["--icon", icon_path])
     for mod in sorted(all_hidden):
         cmd.extend(["--hidden-import", mod])
     cmd.append(file_path)
@@ -651,12 +656,11 @@ def build_with_pyinstaller(
     print("[WARNING] Сборка через PyInstaller не удалась.\n")
     return False, logs, None
 
-
 def build_with_cxfreeze(
     py_exe, file_path, file_name, target_dir, temp_dir,
-    detected_modules=None, extra_hidden_imports=None, noconsole=False
+    detected_modules=None, extra_hidden_imports=None, noconsole=False, icon_path=None
 ):
-    """Пробует собрать через cx_Freeze строго внутри temp_dir (внутри -bat_py-exe-)."""
+    """Пробует собрать через cx_Freeze строго внутри temp_dir и переносит сборку в target_dir."""
     available, install_err = ensure_builder_available(py_exe, "cx_Freeze", "cx_Freeze", "cxfreeze")
     if not available:
         return False, install_err, None
@@ -665,7 +669,14 @@ def build_with_cxfreeze(
     if extra_hidden_imports:
         all_includes.update(extra_hidden_imports)
 
-    print("[TRY] Запуск cx_Freeze" + (" (без консоли)..." if noconsole else "..."))
+    flags_info = []
+    if noconsole:
+        flags_info.append("без консоли")
+    if icon_path:
+        flags_info.append("с иконкой")
+    suffix = f" ({', '.join(flags_info)})" if flags_info else ""
+
+    print(f"[TRY] Запуск cx_Freeze{suffix}...")
     if all_includes:
         print(f"[INFO] Подключаемые модули: {', '.join(sorted(all_includes))}")
     print("-" * 60)
@@ -682,6 +693,8 @@ def build_with_cxfreeze(
         f"--target-name={file_name}.exe",
         f"--include-path={script_dir}",
     ]
+    if icon_path:
+        cmd.append(f"--icon={icon_path}")
     if all_includes:
         cmd.append(f"--includes={','.join(sorted(all_includes))}")
     if os.name == "nt":
@@ -703,10 +716,14 @@ def build_with_cxfreeze(
 
     print("[WARNING] Сборка через cx_Freeze не удалась.\n")
     return False, logs, None
-def compile_to_exe(file_path, file_name, base_dir, noconsole=False):
-    """Компилирует .py в .exe; все временные файлы создаются в -bat_py-exe- и удаляются после сборки."""
+
+def compile_to_exe(file_path, file_name, base_dir, noconsole=False, use_icon=False):
+    """Компилирует .py в .exe прямо рядом с исходником; временные файлы создаются в системном TEMP и удаляются."""
     clear_screen()
-    mode_label = "без консоли" if noconsole else "с консолью"
+    mode_parts = ["без консоли" if noconsole else "с консолью"]
+    if use_icon:
+        mode_parts.append("с иконкой")
+    mode_label = ", ".join(mode_parts)
     set_terminal_title(f"Сборка EXE ({mode_label}): {file_name}")
 
     py_exe = ensure_python_available()
@@ -722,12 +739,18 @@ def compile_to_exe(file_path, file_name, base_dir, noconsole=False):
         set_terminal_title("Менеджер скриптов Python")
         return
 
-    target_dir = os.path.join(base_dir, "-bat_py-exe-")
-    temp_dir = os.path.join(target_dir, "temp_build")
-    os.makedirs(target_dir, exist_ok=True)
-    if os.path.exists(temp_dir):
-        shutil.rmtree(temp_dir, ignore_errors=True)
-    os.makedirs(temp_dir, exist_ok=True)
+    target_dir = os.path.dirname(os.path.abspath(file_path))
+
+    icon_path = None
+    if use_icon:
+        icon_path = find_script_icon(file_path)
+        if not icon_path:
+            print("=" * 60)
+            print(f" [WARNING] Файл icon.ico не найден в папке: {target_dir}")
+            print(" Сборка будет продолжена со стандартной иконкой.")
+            print("=" * 60 + "\n")
+
+    temp_dir = tempfile.mkdtemp(prefix="py_exe_build_")
 
     pyinstaller_error_log = ""
     cxfreeze_error_log = ""
@@ -735,6 +758,8 @@ def compile_to_exe(file_path, file_name, base_dir, noconsole=False):
     print("=" * 60)
     print(f" КОМПИЛЯЦИЯ В EXE: {file_name}.py [{mode_label.upper()}]")
     print(f" Python: {py_exe}")
+    if icon_path:
+        print(f" Иконка: {icon_path}")
     print(f" Папка назначения: {target_dir}")
     print("=" * 60 + "\n")
 
@@ -744,7 +769,7 @@ def compile_to_exe(file_path, file_name, base_dir, noconsole=False):
     # Попытка №1: PyInstaller на оригинале
     file_converted, pyinst_logs, final_exe_path = build_with_pyinstaller(
         py_exe, file_path, file_name, target_dir, temp_dir,
-        detected_modules=detected_modules, noconsole=noconsole
+        detected_modules=detected_modules, noconsole=noconsole, icon_path=icon_path
     )
     pyinstaller_error_log = pyinst_logs
     extra_missing_mods = []
@@ -789,7 +814,8 @@ def compile_to_exe(file_path, file_name, base_dir, noconsole=False):
                     py_exe, temp_py_copy, file_name, target_dir, temp_dir,
                     detected_modules=detected_modules,
                     extra_hidden_imports=extra_missing_mods,
-                    noconsole=noconsole
+                    noconsole=noconsole,
+                    icon_path=icon_path
                 )
                 if fix_logs:
                     pyinstaller_error_log += "\n--- Попытка после AUTO-FIX ---\n" + fix_logs
@@ -810,13 +836,14 @@ def compile_to_exe(file_path, file_name, base_dir, noconsole=False):
             py_exe, source_for_cx, file_name, target_dir, temp_dir,
             detected_modules=detected_modules,
             extra_hidden_imports=extra_missing_mods,
-            noconsole=noconsole
+            noconsole=noconsole,
+            icon_path=icon_path
         )
         cxfreeze_error_log = cx_logs
 
     # --- Полная очистка всех временных файлов и кэша ---
     print("\n[CLEANUP] Удаление всех временных файлов сборки и кэша...")
-    cleanup_build_artifacts(temp_dir, os.path.dirname(os.path.abspath(file_path)))
+    cleanup_build_artifacts(temp_dir, target_dir)
 
     print("\n" + "=" * 60)
     if file_converted:
@@ -843,6 +870,7 @@ def compile_to_exe(file_path, file_name, base_dir, noconsole=False):
         input("\nИзучите ошибки выше и нажмите Enter для возврата в меню...")
 
     set_terminal_title("Менеджер скриптов Python")
+
 def intercept_restart_bat(script_dir, fallback_path):
     """Перехватывает временный _restart_*.bat / .sh и возвращает путь для перезапуска в текущем окне."""
     patterns = [
@@ -883,7 +911,6 @@ def intercept_restart_bat(script_dir, fallback_path):
             pass
 
     return target_to_run
-
 
 def run_file(file_path, file_name):
     """Запускает скрипт через системный Python, перехватывает рестарт и останавливается при ошибках."""
@@ -945,7 +972,6 @@ def run_file(file_path, file_name):
         finally:
             set_terminal_title("Менеджер скриптов Python")
 
-
 def get_vscode_path():
     """Ищет исполняемый файл VS Code в PATH или стандартных папках установки."""
     code_cmd = shutil.which('code')
@@ -962,7 +988,6 @@ def get_vscode_path():
             if os.path.exists(path):
                 return path
     return None
-
 
 def open_in_editor(file_path, file_name):
     """Открывает файл вкладкой в текущем окне VS Code, не привязывая процесс к консоли."""
@@ -1003,7 +1028,6 @@ def open_in_editor(file_path, file_name):
     time.sleep(0.5)
     sys.stdout.flush()
 
-
 def open_file_location(file_path, file_name):
     """Открывает проводник и выделяет нужный файл."""
     with Spinner(f"Открытие папки {file_name}"):
@@ -1019,7 +1043,6 @@ def open_file_location(file_path, file_name):
             print(f"\nНе удалось открыть папку: {e}")
             time.sleep(2)
 
-
 def resolve_script(query, files):
     """Находит скрипт по номеру или имени."""
     if query.isdigit():
@@ -1032,29 +1055,28 @@ def resolve_script(query, files):
                 return file_info['full_path'], file_info['name']
     return None, ""
 
-
 def main():
     is_frozen = getattr(sys, "frozen", False)
     self_path = os.path.abspath(sys.executable if is_frozen else __file__)
     self_name, _ = os.path.splitext(os.path.basename(self_path))
     current_dir = os.path.dirname(self_path)
     source_py_path = os.path.join(current_dir, TARGET_FILENAME) if is_frozen else self_path
-    
+
     os.chdir(current_dir)
     target_dir = os.path.join(current_dir, 'py')
-    
+
     set_terminal_title("Менеджер скриптов Python")
-    
+
     while True:
         clear_screen()
 
         if not os.path.exists(target_dir):
             os.makedirs(target_dir, exist_ok=True)
             print(f"[INFO] Создана папка '{target_dir}' для ваших скриптов.\n")
-        
+
         history = load_recent_history(current_dir)
         files = find_py_files(target_dir, history)
-        
+
         if not files:
             print("В папке 'py' пока нет запускаемых .py файлов.")
             print("Добавьте туда скрипты и нажмите Enter для обновления (или '0' для выхода).")
@@ -1080,10 +1102,17 @@ def main():
         elif user_input == "000":
             open_file_location(self_path, self_name)
             continue
-        elif user_input.lower() in ("0000", "0000n"):
+        elif user_input.lower() in ("0000", "0000n", "0000i", "0000ni", "0000in"):
             if os.path.exists(source_py_path):
+                flags = user_input[4:].lower()
                 src_name = os.path.splitext(os.path.basename(source_py_path))[0]
-                compile_to_exe(source_py_path, src_name, current_dir, noconsole=user_input.lower().endswith("n"))
+                compile_to_exe(
+                    source_py_path,
+                    src_name,
+                    current_dir,
+                    noconsole=("n" in flags),
+                    use_icon=("i" in flags),
+                )
             else:
                 print("\n[INFO] Исходный файл main.py не найден для пересборки.")
                 time.sleep(1.5)
@@ -1100,6 +1129,7 @@ def main():
 
         mode = "run"
         noconsole = False
+        use_icon = False
         query = user_input
 
         if user_input.startswith("000") and len(user_input) > 3:
@@ -1114,15 +1144,28 @@ def main():
 
         selected_file, selected_name = resolve_script(query, files)
 
-        if not selected_file and mode == "compile" and query.lower().endswith("n") and len(query) > 1:
-            selected_file, selected_name = resolve_script(query[:-1], files)
-            if selected_file:
-                noconsole = True
+        if not selected_file and mode == "compile" and len(query) > 1:
+            match_flags = re.search(r"([ni]{1,2})$", query, re.IGNORECASE)
+            if match_flags:
+                flags = match_flags.group(1).lower()
+                if len(set(flags)) == len(flags):
+                    base_query = query[:-len(flags)]
+                    if base_query:
+                        selected_file, selected_name = resolve_script(base_query, files)
+                        if selected_file:
+                            noconsole = ("n" in flags)
+                            use_icon = ("i" in flags)
 
         if selected_file:
             update_recent_history(current_dir, selected_file)
             if mode == "compile":
-                compile_to_exe(selected_file, selected_name, current_dir, noconsole=noconsole)
+                compile_to_exe(
+                    selected_file,
+                    selected_name,
+                    current_dir,
+                    noconsole=noconsole,
+                    use_icon=use_icon,
+                )
             elif mode == "location":
                 open_file_location(selected_file, selected_name)
             elif mode == "edit":
@@ -1132,7 +1175,6 @@ def main():
         else:
             print("\nФайл не найден. Убедитесь, что ввели правильный номер или имя.")
             time.sleep(1.2)
-
 
 if __name__ == "__main__":
     main()
